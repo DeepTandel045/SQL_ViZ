@@ -1,0 +1,9 @@
+{
+  "name": "sql-visualizer",
+  "version": "1.0.0",
+  "description": "SQL JOIN & Query Visualizer",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}

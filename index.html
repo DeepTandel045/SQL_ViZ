@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL JOIN Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Background particles -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-icon">⟕</span>
+        <span class="logo-text">SQL<em>viz</em></span>
+      </div>
+
+      <!-- OP MODE TABS -->
+      <div class="op-mode-tabs">
+        <button id="tabJOIN"       class="op-mode-tab active" onclick="switchOpMode('JOIN')">JOIN</button>
+        <button id="tabQUERY"      class="op-mode-tab"        onclick="switchOpMode('QUERY')">QUERY</button>
+        <button id="tabSET"        class="op-mode-tab"        onclick="switchOpMode('SET')">SET OPS</button>
+        <button id="tabPLAYGROUND" class="op-mode-tab pg-tab" onclick="switchOpMode('PLAYGROUND')">⚡ PLAY</button>
+      </div>
+
+      <!-- SOUND TOGGLE -->
+      <div style="padding: 0 20px 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid rgba(255,255,255,0.05);">
+        <span style="color:var(--tx-muted); font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase;">MAGIC AUDIO</span>
+        <button onclick="toggleSound(this)" style="background:var(--emerald); color:var(--bg-layer1); border:none; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:bold; cursor:pointer;">ON 🎵</button>
+      </div>
+
+      <!-- JOIN OPERATIONS -->
+      <div class="sidebar-section" id="joinOpsSection">
+        <div class="sidebar-label">JOIN TYPE</div>
+        <div class="join-buttons">
+          <button class="join-btn active" data-join="INNER" onclick="selectJoin(this)">
+            <span class="join-btn-icon">⟕</span>
+            <span class="join-btn-text">INNER JOIN</span>
+            <span class="join-btn-desc">Matching rows only</span>
+          </button>
+          <button class="join-btn" data-join="LEFT" onclick="selectJoin(this)">
+            <span class="join-btn-icon">⟖</span>
+            <span class="join-btn-text">LEFT JOIN</span>
+            <span class="join-btn-desc">All left + matched right</span>
+          </button>
+          <button class="join-btn" data-join="RIGHT" onclick="selectJoin(this)">
+            <span class="join-btn-icon">⟗</span>
+            <span class="join-btn-text">RIGHT JOIN</span>
+            <span class="join-btn-desc">All right + matched left</span>
+          </button>
+          <button class="join-btn" data-join="FULL" onclick="selectJoin(this)">
+            <span class="join-btn-icon">⟘</span>
+            <span class="join-btn-text">FULL JOIN</span>
+            <span class="join-btn-desc">All rows from both</span>
+          </button>
+          <button class="join-btn" data-join="CROSS" onclick="selectJoin(this)">
+            <span class="join-btn-icon">✕</span>
+            <span class="join-btn-text">CROSS JOIN</span>
+            <span class="join-btn-desc">Every combination</span>
+          </button>
+          <button class="join-btn" data-join="SELF" onclick="selectJoin(this)">
+            <span class="join-btn-icon">↺</span>
+            <span class="join-btn-text">SELF JOIN</span>
+            <span class="join-btn-desc">Table joined with itself</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- QUERY OPERATIONS -->
+      <div class="sidebar-section" id="queryOpsSection" style="display:none">
+        <div class="sidebar-label">QUERY OPERATION</div>
+        <div class="join-buttons">
+          <button class="join-btn query-btn active" data-op="WHERE" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">σ</span>
+            <span class="join-btn-text">WHERE</span>
+            <span class="join-btn-desc">Filter rows by condition</span>
+          </button>
+          <button class="join-btn query-btn" data-op="SELECT_COLS" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">π</span>
+            <span class="join-btn-text">SELECT COLS</span>
+            <span class="join-btn-desc">Project specific columns</span>
+          </button>
+          <button class="join-btn query-btn" data-op="ORDER_BY" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">↕</span>
+            <span class="join-btn-text">ORDER BY</span>
+            <span class="join-btn-desc">Sort rows by column</span>
+          </button>
+          <button class="join-btn query-btn" data-op="GROUP_BY" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">γ</span>
+            <span class="join-btn-text">GROUP BY</span>
+            <span class="join-btn-desc">Aggregate by group</span>
+          </button>
+          <button class="join-btn query-btn" data-op="HAVING" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">σγ</span>
+            <span class="join-btn-text">HAVING</span>
+            <span class="join-btn-desc">Filter after GROUP BY</span>
+          </button>
+          <button class="join-btn query-btn" data-op="DISTINCT" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">δ</span>
+            <span class="join-btn-text">DISTINCT</span>
+            <span class="join-btn-desc">Remove duplicates</span>
+          </button>
+          <button class="join-btn query-btn" data-op="LIMIT" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">⊤</span>
+            <span class="join-btn-text">LIMIT / OFFSET</span>
+            <span class="join-btn-desc">Paginate result rows</span>
+          </button>
+          <button class="join-btn query-btn" data-op="AGGREGATE" onclick="selectQueryOp(this)">
+            <span class="join-btn-icon">Σ</span>
+            <span class="join-btn-text">AGGREGATE</span>
+            <span class="join-btn-desc">COUNT, SUM, AVG, MIN, MAX</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SET OPERATIONS -->
+      <div class="sidebar-section" id="setOpsSection" style="display:none">
+        <div class="sidebar-label">SET OPERATION</div>
+        <div class="join-buttons">
+          <button class="join-btn set-btn active" data-op="UNION" onclick="selectSetOp(this)">
+            <span class="join-btn-icon">∪</span>
+            <span class="join-btn-text">UNION</span>
+            <span class="join-btn-desc">Combine, remove duplicates</span>
+          </button>
+          <button class="join-btn set-btn" data-op="UNION_ALL" onclick="selectSetOp(this)">
+            <span class="join-btn-icon">∪+</span>
+            <span class="join-btn-text">UNION ALL</span>
+            <span class="join-btn-desc">Combine, keep duplicates</span>
+          </button>
+          <button class="join-btn set-btn" data-op="INTERSECT" onclick="selectSetOp(this)">
+            <span class="join-btn-icon">∩</span>
+            <span class="join-btn-text">INTERSECT</span>
+            <span class="join-btn-desc">Rows in both tables</span>
+          </button>
+          <button class="join-btn set-btn" data-op="EXCEPT" onclick="selectSetOp(this)">
+            <span class="join-btn-icon">−</span>
+            <span class="join-btn-text">EXCEPT</span>
+            <span class="join-btn-desc">Rows in T1 not in T2</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PLAYGROUND SIDEBAR (hidden until PLAY mode) -->
+      <div id="pgSidebarSection" style="display:none">
+        <div class="sidebar-section">
+          <div class="sidebar-label">PLAYGROUND TABLES</div>
+          <div id="pgTableList"></div>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-label">QUERY HISTORY</div>
+          <div id="pgHistoryList"></div>
+        </div>
+        <div class="sidebar-section">
+          <button class="pg-sidebar-btn" onclick="pgLoadSample()">⚡ Load Sample Data</button>
+          <button class="pg-sidebar-btn pg-sidebar-btn-danger" onclick="if(confirm('Clear ALL tables?')){Object.keys(pgDB).forEach(k=>delete pgDB[k]);pgUpdateSidebarTables();}">🗑 Drop All Tables</button>
+        </div>
+      </div>
+
+      <!-- SPEED CONTROL -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">ANIMATION SPEED</div>
+        <div class="speed-control">
+          <span class="speed-label">Slow</span>
+          <div class="speed-track">
+            <input type="range" id="speedSlider" min="1" max="5" value="3" oninput="updateSpeed(this.value)" />
+            <div class="speed-fill" id="speedFill"></div>
+          </div>
+          <span class="speed-label">Fast</span>
+        </div>
+        <div class="speed-display" id="speedDisplay">Speed: Normal</div>
+      </div>
+
+      <!-- FONT SIZE CONTROL -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">TEXT SIZE</div>
+        <div class="speed-control">
+          <span class="speed-label">A</span>
+          <div class="speed-track">
+            <input type="range" id="fontScaleSlider" min="0.7" max="1.5" step="0.1" value="1" oninput="updateFontScale(this.value)" />
+            <div class="speed-fill" id="fontScaleFill"></div>
+          </div>
+          <span class="speed-label" style="font-size: 1.2em;"><strong>A</strong></span>
+        </div>
+        <div class="speed-display" id="fontScaleDisplay">Size: 100%</div>
+      </div>
+
+      <!-- VENN DIAGRAM -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">VISUAL DIAGRAM</div>
+        <div class="venn-container">
+          <svg id="vennSVG" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="leftClip"><circle cx="75" cy="65" r="52"/></clipPath>
+              <clipPath id="rightClip"><circle cx="125" cy="65" r="52"/></clipPath>
+            </defs>
+            <circle id="vennLeft" cx="75" cy="65" r="52" fill="rgba(79,142,247,0.10)" stroke="#4f8ef7" stroke-width="1.5"/>
+            <circle id="vennRight" cx="125" cy="65" r="52" fill="rgba(139,92,246,0.10)" stroke="#8b5cf6" stroke-width="1.5"/>
+            <circle id="vennIntersectFill" cx="125" cy="65" r="52" fill="rgba(52,211,153,0)" clip-path="url(#leftClip)" style="transition:fill 0.5s"/>
+            <circle id="vennLeftFull" cx="75" cy="65" r="52" fill="rgba(79,142,247,0)" style="transition:fill 0.5s"/>
+            <circle id="vennRightFull" cx="125" cy="65" r="52" fill="rgba(139,92,246,0)" style="transition:fill 0.5s"/>
+            <text x="55" y="69" text-anchor="middle" fill="#4f8ef7" font-size="10" font-family="JetBrains Mono" font-weight="700">T1</text>
+            <text x="145" y="69" text-anchor="middle" fill="#8b5cf6" font-size="10" font-family="JetBrains Mono" font-weight="700">T2</text>
+            <text id="vennCenterLabel" x="100" y="69" text-anchor="middle" fill="#34d399" font-size="9" font-family="JetBrains Mono" font-weight="700">⟕</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- PLAYBACK CONTROLS -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">PLAYBACK</div>
+        <div class="playback-controls">
+          <button class="ctrl-btn" id="prevBtn" onclick="stepBackward()" title="Previous Step">⏮</button>
+          <button class="ctrl-btn primary" id="playBtn" onclick="togglePlay()">▶ Play</button>
+          <button class="ctrl-btn" id="nextBtn" onclick="stepForward()" title="Next Step">⏭</button>
+        </div>
+        <button class="ctrl-btn reset-btn" onclick="resetAnimation()">↺ Reset</button>
+        <div class="step-counter" id="stepCounter">Step 0 / 0</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- ═══ PLAYGROUND MAIN (shown in PLAY mode) ═══ -->
+      <div id="pgMainSection" style="display:none">
+        <div class="pg-shell">
+          <!-- Editor panel -->
+          <div class="pg-editor-panel">
+            <div class="pg-editor-header">
+              <span class="pg-editor-title">⚡ SQL Playground</span>
+              <span class="pg-editor-hint"><kbd>Ctrl+Enter</kbd> to run</span>
+            </div>
+            <textarea id="pgEditor" class="pg-editor"
+              placeholder="-- Write any SQL here and press Ctrl+Enter (or click Run)
+-- Examples:
+--   CREATE TABLE users (id, name, age);
+--   INSERT INTO users VALUES (1, 'Alice', 28), (2, 'Bob', 32);
+--   SELECT * FROM users WHERE age > 25;
+--   SELECT * FROM users ORDER BY age DESC;
+--   UPDATE users SET age = 29 WHERE id = 1;
+--   SELECT COUNT(*) AS total FROM users;
+--
+-- Click ⚡ Load Sample Data in the sidebar for a ready-made schema!"></textarea>
+            <div class="pg-toolbar">
+              <button class="pg-btn pg-btn-run" onclick="pgRun()">▶ Run</button>
+              <button class="pg-btn pg-btn-secondary" onclick="pgClearAll()">✕ Clear</button>
+              <button class="pg-btn pg-btn-secondary" onclick="pgLoadSample()">⚡ Sample</button>
+              <button class="pg-btn pg-btn-secondary" onclick="pgClearResults()">⬜ Clear Output</button>
+              <span class="pg-toolbar-hint">SHOW TABLES &nbsp;·&nbsp; DESCRIBE &lt;table&gt;</span>
+            </div>
+          </div>
+          
+          <!-- Tables display area -->
+          <div id="pgTablesDisplay" class="pg-tables-display" style="display:none">
+            <div class="pg-tables-header">
+              <span class="pg-tables-title">📊 Database Tables</span>
+            </div>
+            <div id="pgTablesContainer" class="pg-tables-container">
+            </div>
+          </div>
+          
+          <!-- Workflow & Output panel -->
+          <div class="pg-workflow-panel">
+             <div class="pg-results-header">
+               <span class="pg-results-title">⚙️ Workflow & Results</span>
+             </div>
+            <div id="pgWorkflow" class="pg-workflow-content">
+              <div class="pg-placeholder">Workflow steps and output will appear here.<br><span class="pg-hint">Tip: Press <kbd>Ctrl+Enter</kbd> to run &nbsp;·&nbsp; Click a table in the sidebar to insert a SELECT</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ VISUALIZER MAIN (shown in JOIN/QUERY/SET mode) ═══ -->
+      <div id="vizMainSection">
+
+      <!-- ═══ QUERY + CONFIG SECTION ═══ -->
+      <div class="query-config-wrapper">
+        <!-- SQL QUERY DISPLAY -->
+        <div class="query-panel" id="queryPanel">
+          <div class="query-panel-header">
+            <span class="query-panel-title">SQL QUERY</span>
+            <div class="query-header-actions">
+              <button class="query-edit-btn" id="queryEditBtn" onclick="toggleQueryEdit()" title="Edit query">✏ Edit</button>
+              <button class="query-apply-btn" id="queryApplyBtn" onclick="applyQueryEdit()" style="display:none" title="Apply changes">✔ Apply</button>
+              <button class="query-cancel-btn" id="queryCancelBtn" onclick="cancelQueryEdit()" style="display:none" title="Cancel">✕ Cancel</button>
+            </div>
+            <span class="query-cursor" id="queryCursor">|</span>
+          </div>
+          <pre class="query-code" id="queryCode"></pre>
+          <textarea class="query-edit-area" id="queryEditArea" style="display:none"
+            placeholder="Type or edit your SQL query here, then click ✔ Apply..."
+            onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){applyQueryEdit();}
+                       if(event.key==='Escape'){cancelQueryEdit();}"></textarea>
+          <div class="query-edit-hint" id="queryEditHint" style="display:none">
+            <kbd>Ctrl+Enter</kbd> to apply &nbsp;·&nbsp; <kbd>Esc</kbd> to cancel
+          </div>
+        </div>
+
+        <!-- QUERY CONFIG BANNER -->
+        <div class="query-config-banner" id="queryConfigBanner" style="display:none">
+        <div class="qcb-header">
+          <span class="qcb-icon" id="qcbIcon">⚙</span>
+          <span class="qcb-title" id="qcbTitle">CONFIGURE</span>
+          <span class="qcb-hint">↳ edits update the query above automatically</span>
+        </div>
+        <div class="qcb-body">
+
+          <!-- JOIN key config -->
+          <div id="bannerJoinConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">T1 Join Key</label>
+              <select id="joinKey1Sel" class="qcb-select" onchange="onJoinKeyChange()"></select>
+            </div>
+            <div class="qcb-eq">=</div>
+            <div class="qcb-field">
+              <label class="qcb-label">T2 Join Key</label>
+              <select id="joinKey2Sel" class="qcb-select" onchange="onJoinKeyChange()"></select>
+            </div>
+          </div>
+
+          <!-- CROSS JOIN info -->
+          <div id="bannerCrossInfo" class="qcb-section qcb-info" style="display:none">
+            <span class="qcb-info-text">CROSS JOIN produces a cartesian product — every row from T1 paired with every row from T2. No join condition is needed.</span>
+          </div>
+
+          <!-- WHERE config -->
+          <div id="bannerWhereConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Column</label>
+              <select id="whereColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+            </div>
+            <div class="qcb-field">
+              <label class="qcb-label">Operator</label>
+              <select id="whereOpSel" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                <option>=</option><option>!=</option><option>&lt;</option><option>&gt;</option>
+                <option>&lt;=</option><option>&gt;=</option><option>LIKE</option>
+              </select>
+            </div>
+            <div class="qcb-field">
+              <label class="qcb-label">Value</label>
+              <input id="whereValInput" class="qcb-input" type="text" placeholder="enter value…" oninput="updateQueryDisplay()" />
+            </div>
+          </div>
+
+          <!-- SELECT COLS config -->
+          <div id="bannerSelectColsConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Select Columns <span class="qcb-label-hint">(Ctrl / Cmd + click for multiple)</span></label>
+              <select id="selectColsSel" class="qcb-select qcb-multiselect" multiple size="3" onchange="updateQueryDisplay()"></select>
+            </div>
+          </div>
+
+          <!-- ORDER BY config -->
+          <div id="bannerOrderByConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Sort Column</label>
+              <select id="orderByColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+            </div>
+            <div class="qcb-field">
+              <label class="qcb-label">Direction</label>
+              <select id="orderByDirSel" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                <option>ASC</option><option>DESC</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- GROUP BY config -->
+          <div id="bannerGroupByConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Group By</label>
+              <select id="groupByColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+            </div>
+            <div class="qcb-comma">,</div>
+            <div class="qcb-field">
+              <label class="qcb-label">Aggregate</label>
+              <div class="qcb-inline-row">
+                <select id="aggFuncSel" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                  <option>COUNT</option><option>SUM</option><option>AVG</option><option>MIN</option><option>MAX</option>
+                </select>
+                <span class="qcb-paren">(</span>
+                <select id="aggColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+                <span class="qcb-paren">)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- HAVING config -->
+          <div id="bannerHavingConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Group By</label>
+              <select id="havingGroupColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+            </div>
+            <div class="qcb-field">
+              <label class="qcb-label">Having Condition</label>
+              <div class="qcb-inline-row">
+                <select id="havingAggFuncSel" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                  <option>COUNT</option><option>SUM</option><option>AVG</option><option>MIN</option><option>MAX</option>
+                </select>
+                <span class="qcb-paren">(</span>
+                <select id="havingAggColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+                <span class="qcb-paren">)</span>
+                <select id="havingOpSel" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                  <option>&gt;</option><option>&lt;</option><option>=</option>
+                  <option>&gt;=</option><option>&lt;=</option><option>!=</option>
+                </select>
+                <input id="havingValInput" class="qcb-input" type="text" value="1" style="width:68px" oninput="updateQueryDisplay()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- DISTINCT config -->
+          <div id="bannerDistinctConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Distinct Column</label>
+              <select id="distinctColSel" class="qcb-select" onchange="updateQueryDisplay()"></select>
+            </div>
+          </div>
+
+          <!-- LIMIT / OFFSET config -->
+          <div id="bannerLimitConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">LIMIT</label>
+              <input id="limitNInput" class="qcb-input" type="number" value="3" min="1" style="width:80px" oninput="updateQueryDisplay()" />
+            </div>
+            <div class="qcb-field">
+              <label class="qcb-label">OFFSET</label>
+              <input id="offsetNInput" class="qcb-input" type="number" value="0" min="0" style="width:80px" oninput="updateQueryDisplay()" />
+            </div>
+          </div>
+
+          <!-- AGGREGATE config -->
+          <div id="bannerAggregateConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Aggregate Function</label>
+              <div class="qcb-inline-row">
+                <select id="aggFuncSelAgg" class="qcb-select qcb-select-sm" onchange="updateQueryDisplay()">
+                  <option>COUNT</option><option>SUM</option><option>AVG</option><option>MIN</option><option>MAX</option>
+                </select>
+                <span class="qcb-paren">(</span>
+                <select id="aggColSelAgg" class="qcb-select" onchange="updateQueryDisplay()"></select>
+                <span class="qcb-paren">)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SET OPS config -->
+          <div id="bannerSetConfig" class="qcb-section" style="display:none">
+            <div class="qcb-field">
+              <label class="qcb-label">Compare Column</label>
+              <select id="setColSel" class="qcb-select" onchange="onSetColChange()"></select>
+            </div>
+          </div>
+
+        </div><!-- end qcb-body -->
+      </div><!-- end query-config-banner -->
+      </div><!-- end query-config-wrapper -->
+
+      <!-- STAGE: TABLES + ARROW -->
+      <div class="stage">
+
+        <!-- TABLE 1 -->
+        <div class="table-panel" id="table1Panel">
+          <div class="table-panel-header" id="t1Header">
+            <span class="table-icon">📋</span>
+            <span class="table-name-display" id="t1Name">Table A</span>
+            <button class="edit-table-btn" onclick="openEditor(1)" title="Edit Table">✏️</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table1"></table>
+          </div>
+        </div>
+
+        <!-- JOIN ARROW -->
+        <div class="join-arrow-panel">
+          <div class="join-arrow-label" id="arrowLabel">INNER JOIN</div>
+          <svg class="join-arrow-svg" viewBox="0 0 80 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#4f8ef7"/>
+              </marker>
+            </defs>
+            <line x1="40" y1="20" x2="40" y2="180" stroke="#4f8ef7" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#ah)" id="joinArrow"/>
+          </svg>
+          <div class="on-condition" id="onCondition">ON T1.id = T2.id</div>
+        </div>
+
+        <!-- TABLE 2 -->
+        <div class="table-panel" id="table2Panel">
+          <div class="table-panel-header" id="t2Header">
+            <span class="table-icon">📋</span>
+            <span class="table-name-display" id="t2Name">Table B</span>
+            <button class="edit-table-btn" onclick="openEditor(2)" title="Edit Table">✏️</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table2"></table>
+          </div>
+        </div>
+
+        <!-- EXPLAIN PANEL -->
+
+      <div class="explain-panel" id="explainPanel">
+        <div class="explain-icon" id="explainIcon">💡</div>
+        <div class="explain-text" id="explainText">Select a JOIN type and press Play to begin the animation.</div>
+      </div>
+
+      </div>
+
+      </div><!-- end stage -->
+
+      <!-- COMPARISON BEAM (animated overlay) -->
+      <div class="beam-overlay" id="beamOverlay"></div>
+
+      <!-- RESULT PANEL -->
+      <div class="result-panel" id="resultPanel">
+        <div class="result-header">
+          <span class="result-title">▶ RESULT SET</span>
+          <span class="result-badge" id="resultCount">0 rows</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table result-table" id="resultTable"></table>
+        </div>
+      </div>
+
+      
+      <!-- end vizMainSection -->
+
+    </main>
+  </div>
+
+  <!-- TABLE EDITOR MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeEditorIfOutside(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Edit Table</h2>
+        <button class="modal-close" onclick="closeEditor()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="editor-row">
+          <label class="editor-label">Table Name</label>
+          <input class="editor-input" id="editorTableName" type="text" placeholder="e.g. employees" />
+        </div>
+        <div class="editor-row">
+          <label class="editor-label">Columns (comma separated)</label>
+          <input class="editor-input" id="editorColumns" type="text" placeholder="e.g. id, name, dept_id" />
+        </div>
+        <div class="editor-row">
+          <label class="editor-label">Join Key Column</label>
+          <input class="editor-input" id="editorJoinKey" type="text" placeholder="e.g. id" />
+        </div>
+        <div class="editor-row">
+          <label class="editor-label">Rows (one per line, values comma separated)</label>
+          <textarea class="editor-textarea" id="editorRows" placeholder="1, Alice, 10&#10;2, Bob, 20&#10;3, Carol, 10"></textarea>
+        </div>
+        <div class="editor-actions">
+          <button class="btn-cancel" onclick="closeEditor()">Cancel</button>
+          <button class="btn-save" onclick="saveEditor()">Save Table</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="app.js"></script>
+  <script src="animator.js"></script>
+  <script src="playground.js"></script>
+  <script>
+    // Initialize font scale on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      initFontScale();
+    });
+  </script>
+</body>
+</html>
